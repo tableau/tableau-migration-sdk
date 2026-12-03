@@ -36,10 +36,16 @@ namespace Tableau.Migration.Engine.Manifest.Logging
         /// <param name="loggerFactory">The logger factory.</param>
         /// <param name="copy">An optional collection to deep copy entries from.</param>
         public LoggingMigrationManifestEntryCollection(ISharedResourcesLocalizer localizer, ILoggerFactory loggerFactory, IMigrationManifestEntryCollection? copy = null)
-            : base(copy)
+            : base(null)
         {
             _localizer = localizer;
             _partitionLogger = loggerFactory.CreateLogger<MigrationManifestContentTypePartition>();
+
+            // Copy after the logging dependencies are set, since copying creates partitions through CreateParition.
+            if (copy is not null)
+            {
+                CopyEntriesFrom(copy);
+            }
         }
 
         /// <inheritdoc />

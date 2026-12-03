@@ -18,6 +18,7 @@
 using System;
 using Microsoft.Extensions.Logging;
 using Moq;
+using Tableau.Migration.Content;
 using Tableau.Migration.Engine.Manifest;
 using Tableau.Migration.Engine.Manifest.Logging;
 using Xunit;
@@ -46,6 +47,36 @@ namespace Tableau.Migration.Tests.Unit.Engine.Manifest
                     .Returns(MockLogger.Object);
 
                 Manifest = new(MockLocalizer.Object, MockLoggerFactory.Object, Guid.NewGuid(), Guid.NewGuid(), PipelineProfile.ServerToCloud);
+            }
+        }
+
+        #endregion
+
+        #region - Ctor -
+
+        public class Ctor : LoggingMigrationManifestTest
+        {
+            [Fact]
+            public void CopiedEntriesLogFailures()
+            {
+                var previous = new MigrationManifest(PipelineProfile.ServerToCloud);
+                previous.Entries.GetOrCreatePartition<IWorkbook>()
+                    .GetEntryBuilder(1)
+                    .CreateEntries<ContentReferenceStub, IMigrationManifestEntryEditor>(
+                        [Create<ContentReferenceStub>()], (_, e) => e, 1);
+
+                var manifest = new LoggingMigrationManifest(MockLocalizer.Object, MockLoggerFactory.Object, Guid.NewGuid(), Guid.NewGuid(), previous);
+
+                var entry = (IMigrationManifestEntryEditor)Assert.Single(manifest.Entries.GetOrCreatePartition<IWorkbook>());
+
+                var error = new Exception("Original error.");
+                var ex = Record.Exception(() => entry.SetFailed(error));
+
+                Assert.Null(ex);
+                Assert.Equal(MigrationManifestEntryStatus.Error, entry.Status);
+                Assert.Same(error, Assert.Single(entry.Errors));
+
+                MockLogger.VerifyErrors(Times.Once);
             }
         }
 
