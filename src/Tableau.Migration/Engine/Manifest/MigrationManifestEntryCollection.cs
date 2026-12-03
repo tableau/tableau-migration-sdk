@@ -37,14 +37,26 @@ namespace Tableau.Migration.Engine.Manifest
         {
             if (copy is not null)
             {
-                copy.CopyTo(this);
+                CopyEntriesFrom(copy);
+            }
+        }
 
-                foreach (var partition in _partitions)
+        /// <summary>
+        /// Deep copies entries from another collection into this collection,
+        /// resetting the status of each copied entry for the new migration run.
+        /// Derived classes whose <see cref="CreateParition(Type)"/> override depends on constructor state
+        /// should pass null to the base constructor and call this method once that state is initialized.
+        /// </summary>
+        /// <param name="copy">The collection to deep copy entries from.</param>
+        protected void CopyEntriesFrom(IMigrationManifestEntryCollection copy)
+        {
+            copy.CopyTo(this);
+
+            foreach (var partition in _partitions)
+            {
+                foreach (var entry in partition)
                 {
-                    foreach (var entry in partition)
-                    {
-                        entry.ResetStatus();
-                    }
+                    entry.ResetStatus();
                 }
             }
         }
